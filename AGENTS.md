@@ -42,7 +42,9 @@ the AMO API:
 - `background/model.js` — canonical state per window (`order` + `tabs` map,
   `parentId` is the whole tree) and `flatten()` → row snapshots. `flatten`
   also runs `reconcileTree`, which repairs `parentId` links that disagree
-  with `order` (native-strip drags, restores) — position wins.
+  with `order` (native-strip drags, restores) — position wins. `untrackTab`
+  re-parents orphans per `promoteFirstChildOnClose` (set via
+  `setChildPromotion` from config.js — model can't import config).
 - `background/intents.js` — all mutations; `browser.tabs.move` calls are
   bracketed with `holdMove`/`releaseMove` so reconcile ignores half-moved
   order states.

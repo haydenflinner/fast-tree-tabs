@@ -173,6 +173,14 @@ export function releaseMove() { movesInFlight--; }
 let treeRepairedHook = null;
 export function setTreeRepairedHook(fn) { treeRepairedHook = fn; }
 
+// Set by config.js (promoteFirstChildOnClose): how children are re-parented
+// when their parent is removed. true  — the first child takes the removed
+//                                       slot and adopts its siblings
+//                          false — all children promote to the removed
+//                                  tab's parent
+let promoteFirstChild = true;
+export function setChildPromotion(v) { promoteFirstChild = v; }
+
 function reconcileTree(win) {
   const stack = []; // stack[d] = id of the last visible row at depth d
   let changed = false;
@@ -346,11 +354,15 @@ export function untrackTab(winId, tabId) {
   const rec = win.tabs.get(tabId);
   win.tabs.delete(tabId);
   removeFromOrder(win, tabId);
-  // children of a closed tab are promoted to its parent — never orphaned
+  // children of a closed tab are promoted — never orphaned. Either all of
+  // them take the removed tab's parent, or the first child inherits the
+  // slot and adopts its siblings (depths don't change; only ownership does)
   if (rec) {
-    for (const child of win.tabs.values()) {
-      if (child.parentId === tabId) child.parentId = rec.parentId;
-    }
+    const orphans = childrenOf(win, tabId);
+    const heir = promoteFirstChild && orphans.length > 1 ? orphans[0] : null;
+    for (const child of orphans)
+      child.parentId = child === heir ? rec.parentId : (heir ? heir.id : rec.parentId);
+    if (heir) heir.collapsed = false; // adopted siblings should be visible
   }
   push(winId);
 }

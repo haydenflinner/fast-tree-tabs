@@ -1,6 +1,6 @@
 'use strict';
 
-const KEYS = ['newTabNoOpener', 'insertChildAt', 'closeCollapsedClosesSubtree', 'animations', 'indentSize'];
+const KEYS = ['newTabNoOpener', 'insertChildAt', 'closeCollapsedClosesSubtree', 'promoteFirstChildOnClose', 'animations', 'indentSize'];
 
 async function restore() {
   const stored = await browser.storage.local.get(KEYS);

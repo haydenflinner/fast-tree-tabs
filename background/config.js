@@ -2,7 +2,7 @@
 
 // Runtime config. storage.local backed; changes apply live.
 
-import { pushAll, setSnapshotMetaProvider } from './model.js';
+import { pushAll, setSnapshotMetaProvider, setChildPromotion } from './model.js';
 
 export const DEFAULTS = {
   // Where a tab opened with no opener lands:
@@ -23,6 +23,11 @@ export const DEFAULTS = {
   // only the single tab.
   closeCollapsedClosesSubtree: true,
 
+  // When a closed tab's children are promoted: true makes the first child
+  // inherit the slot and adopt its siblings (the subtree keeps its shape);
+  // false lifts every child to the closed tab's own parent.
+  promoteFirstChildOnClose: true,
+
   animations: true,
   indentSize: 16,
 };
@@ -39,6 +44,7 @@ export async function initConfig() {
   const stored = await browser.storage.local.get(Object.keys(DEFAULTS)).catch(() => ({}));
   for (const key of Object.keys(DEFAULTS))
     if (stored[key] !== undefined) cfg[key] = stored[key];
+  setChildPromotion(cfg.promoteFirstChildOnClose);
 }
 
 browser.storage.onChanged.addListener((changes, area) => {
@@ -50,5 +56,7 @@ browser.storage.onChanged.addListener((changes, area) => {
       touched = true;
     }
   }
+  if ('promoteFirstChildOnClose' in changes)
+    setChildPromotion(cfg.promoteFirstChildOnClose);
   if (touched) pushAll();
 });
