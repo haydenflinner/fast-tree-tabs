@@ -8,6 +8,7 @@ import {
   getWin, push,
   descendantsOf, isDescendantOf,
   trackTab, log,
+  holdMove, releaseMove,
 } from './model.js';
 import { saveWindowTree } from './persistence.js';
 import { cfg } from './config.js';
@@ -111,10 +112,15 @@ export async function placeNewTab(nativeTab) {
 // browser.tabs.move() uses for its index argument.
 async function moveNative(win, ids, toIndex) {
   if (toIndex == null) return;
+  holdMove();
   try {
     await browser.tabs.move(ids, { index: toIndex });
   } catch (e) {
     log('move failed', ids, toIndex, e);
+  } finally {
+    // onMoved events can trail the resolved promise — hold the guard through
+    // this task boundary so no snapshot sees a half-moved order.
+    setTimeout(releaseMove, 0);
   }
 }
 

@@ -121,10 +121,13 @@ export function isDescendantOf(win, id, ancestorId) {
 
 export function hasCollapsedAncestor(win, rec) {
   let p = rec.parentId;
+  const seen = new Set([rec.id]);
   while (p != null) {
+    if (seen.has(p)) return false; // parentId cycle — broken, not hidden
     const parent = win.tabs.get(p);
     if (!parent) return false;
     if (parent.collapsed) return true;
+    seen.add(p);
     p = parent.parentId;
   }
   return false;
@@ -147,8 +150,56 @@ function depthOf(win, rec, memo) {
 
 // ---------------------------------------------------------------------------
 // flatten: model -> row[] for the sidebar
+//
+// `order` mirrors native tab position; parentId is the tree. The two can
+// drift apart — a drag in the native tab strip moves a tab without
+// reparenting it, and session/undo-close restores attach parents without
+// moving tabs. A row then renders indented under whatever happens to precede
+// it (looking like that row's child) while collapse still hides it by
+// ancestry. Repair in place before emitting: a visible tab's parent must be
+// one of the open ancestors above it — anything else becomes the next
+// sibling of the row above. Position wins: `order` is the browser's, the
+// tree is ours to keep honest.
+
+// browser.tabs.move() fires one onMoved per tab; between them `order` holds
+// a transient mid-move state that reconcileTree must not "repair".
+// intents.js brackets its own moves with holdMove/releaseMove.
+let movesInFlight = 0;
+export function holdMove() { movesInFlight++; }
+export function releaseMove() { movesInFlight--; }
+
+// Set by persistence.js — fired when reconcileTree had to rewrite parents so
+// the repaired tree is what gets saved.
+let treeRepairedHook = null;
+export function setTreeRepairedHook(fn) { treeRepairedHook = fn; }
+
+function reconcileTree(win) {
+  const stack = []; // stack[d] = id of the last visible row at depth d
+  let changed = false;
+  for (const id of win.order) {
+    const rec = win.tabs.get(id);
+    if (!rec || hasCollapsedAncestor(win, rec)) continue;
+    let depth = 0;
+    if (rec.parentId != null) {
+      const at = stack.indexOf(rec.parentId);
+      if (at >= 0) {
+        depth = at + 1;
+      } else {
+        rec.parentId = stack.length > 1 ? stack[stack.length - 2] : null;
+        depth = Math.max(0, stack.length - 1);
+        changed = true;
+      }
+    }
+    stack.length = depth;
+    stack[depth] = rec.id;
+  }
+  return changed;
+}
 
 export function flatten(win) {
+  if (movesInFlight === 0 && reconcileTree(win) && treeRepairedHook)
+    treeRepairedHook(win.id);
+
   const rows = [];
 
   // one pass: parent -> ordered child ids, and total descendant counts

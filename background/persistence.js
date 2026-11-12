@@ -4,7 +4,7 @@
 // Undo-close and session restore carry these values back, which makes tree
 // restoration almost free.
 
-import { getWin, log } from './model.js';
+import { getWin, log, setTreeRepairedHook } from './model.js';
 
 const KEY_UID  = 'ftt-uid';
 const KEY_TREE = 'ftt-tree';
@@ -47,6 +47,10 @@ export function saveWindowTree(winId) {
     } catch (_e) {}
   }, 400);
 }
+
+// When flatten's reconcile pass rewrites a parent to match `order`, persist
+// the repaired tree instead of re-saving the drifted one.
+setTreeRepairedHook(saveWindowTree);
 
 // Restore parent links/collapse flags on a freshly tracked window.
 // `win` is already populated with tabs + uids.
