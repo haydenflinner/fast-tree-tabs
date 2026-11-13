@@ -12,7 +12,7 @@
   "version": {
     "license": "MPL-2.0",
     "release_notes": {
-      "en-US": "- Fixed scrambled nesting after out-of-band moves: dragging a tab in Firefox's native tab strip — or getting a tab back via session restore or undo-close — moved the tab without updating its parent link. The tab then rendered indented under whatever row happened to sit above it, looking like that row's child, while collapsing its real ancestor still hid it.\n\n- The tree now reconciles itself with the native tab order on every snapshot: a tab that ends up outside its parent's subtree becomes the next sibling of the row above it, so what you see is always what collapse and close act on."
+      "en-US": "- Closing a parent tab now promotes its first child to take over the slot and adopt its siblings, so the subtree keeps its shape instead of every child being lifted to the parent's level. New Preference: \"Promoted children keep their subtree shape\" — turn it off for the old behavior."
     }
   }
 }
