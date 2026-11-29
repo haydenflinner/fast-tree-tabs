@@ -63,13 +63,15 @@ async function init() {
 // native events -> model
 
 browser.tabs.onCreated.addListener(tab => {
-  I.placeNewTab(tab).then(async rec => {
-    // Undo-close restores the uid session value; if this "new" tab already
-    // has one, pull its parent from the stored tree.
-    rec.uid = await uidFor(tab.id);
+  (async () => {
+    // Undo-close and session restores bring the uid session value back; a
+    // pre-existing uid marks the tab as restored, not new.
+    const { uid, existed } = await uidFor(tab.id);
+    const rec = await I.placeNewTab(tab, { restored: existed });
+    rec.uid = uid;
     await restoreTabParent(rec);
     push(rec.windowId);
-  });
+  })().catch(e => logErr('onCreated failed', e));
 });
 
 browser.tabs.onRemoved.addListener((tabId, info) => {

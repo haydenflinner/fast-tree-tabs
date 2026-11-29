@@ -33,7 +33,7 @@ function isBlankTab(rec) {
   return !u || u === 'about:newtab' || u === 'about:home' || u === 'about:blank';
 }
 
-export async function placeNewTab(nativeTab) {
+export async function placeNewTab(nativeTab, { restored = false } = {}) {
   const rec = trackTab(nativeTab); // creates the Win if unseen
   const win = getWin(nativeTab.windowId);
   const opener = nativeTab.openerTabId != null ? win.tabs.get(nativeTab.openerTabId) : null;
@@ -41,10 +41,15 @@ export async function placeNewTab(nativeTab) {
   let parentId = null;
   let target = null; // index into order-minus-this-tab
 
-  if (opener && !opener.pinned && !nativeTab.pinned) {
+  // Restored/undo-close tabs keep Firefox's placement — the stored tree
+  // supplies their real parent. Same while a window's restore is settling:
+  // don't shuffle the strip underneath the snapshot being applied.
+  const place = !restored && win.restored;
+
+  if (place && opener && !opener.pinned && !nativeTab.pinned) {
     parentId = opener.id;
   }
-  else if (!nativeTab.pinned) {
+  else if (place && !nativeTab.pinned) {
     const active = activeRec(win);
     switch (cfg.newTabNoOpener) {
       case 'child-of-active':

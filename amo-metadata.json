@@ -12,7 +12,7 @@
   "version": {
     "license": "MPL-2.0",
     "release_notes": {
-      "en-US": "- Closing a parent tab now promotes its first child to take over the slot and adopt its siblings, so the subtree keeps its shape instead of every child being lifted to the parent's level. New Preference: \"Promoted children keep their subtree shape\" — turn it off for the old behavior."
+      "en-US": "- Fixed the whole tree going flat when a session is restored into an already-running browser (History → Restore Previous Session, or the crash-restore page). Restored tabs could arrive faster than their saved parents were read back, and early saves could overwrite the stored tree before every tab had returned. Restore now waits for restored tabs to settle before saving, and applies the stored tree to late arrivals as they appear."
     }
   }
 }

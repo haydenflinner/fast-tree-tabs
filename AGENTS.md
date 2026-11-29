@@ -49,7 +49,13 @@ the AMO API:
   bracketed with `holdMove`/`releaseMove` so reconcile ignores half-moved
   order states.
 - `background/persistence.js` — uid-based session/undo-close restore;
-  registers `saveWindowTree` as the repaired-tree hook.
+  registers `saveWindowTree` as the repaired-tree hook. Restore lifecycle:
+  `win.restored` stays false until the window's stored `ftt-tree` is read
+  (debounced settle + retries) — `saveWindowTree` is gated on it so a
+  mid-restore save can't overwrite the snapshot late tabs still need. The
+  first read is cached on `win.restoreEntries` and reapplied as stragglers
+  arrive; if no uid matches but counts align it pairs entries by position
+  (uids can get re-minted when session values aren't readable yet).
 - `sidebar/sidebar.js` — pure projection, sends intents only.
 - `model.js` has no `browser.*` deps — it can be exercised directly in Node
   for testing flatten/reconcile logic.

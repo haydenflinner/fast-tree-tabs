@@ -37,6 +37,16 @@ class Win {
     this.order = [];
     this.tabs = new Map();
     this.version = 0;
+    // Restore lifecycle (managed by persistence.js): false while the
+    // window's stored tree hasn't been read/settled — saves stay gated and
+    // new tabs keep native placement.
+    this.restored = false;
+    this.restoreEntries = null;  // cached ftt-tree snapshot
+    this.pendingRestore = null;  // Set<uid> of snapshot tabs not yet seen
+    this.restoreRetries = null;
+    this.restoreTimer = null;
+    this.reapplyUntil = 0;
+    this.restoreLinks = 0;
   }
 }
 
