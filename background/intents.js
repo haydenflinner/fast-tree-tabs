@@ -50,7 +50,13 @@ export async function placeNewTab(nativeTab, { restored = false } = {}) {
     parentId = opener.id;
   }
   else if (place && !nativeTab.pinned) {
-    const active = activeRec(win);
+    // A focused new tab (Cmd+T, the sidebar's new-tab button) is already
+    // active by the time this async path runs — onActivated lands while the
+    // tab is still untracked — so `active` is either the new tab itself or
+    // nothing. Anchor placement on the tab that was active before instead.
+    let active = activeRec(win);
+    if (!active || active.id === rec.id)
+      active = win.prevActiveId != null ? win.tabs.get(win.prevActiveId) ?? null : null;
     switch (cfg.newTabNoOpener) {
       case 'child-of-active':
         if (active && !active.pinned) {

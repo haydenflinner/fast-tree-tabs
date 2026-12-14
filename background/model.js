@@ -47,6 +47,11 @@ class Win {
     this.restoreTimer = null;
     this.reapplyUntil = 0;
     this.restoreLinks = 0;
+    // Tab that was active before the current one. onActivated for a brand-new
+    // tab lands while the tab is still untracked — and before the async
+    // onCreated path resumes — so new-tab placement can't recover "what was
+    // the user looking at" from rec.active. It's recorded here instead.
+    this.prevActiveId = null;
   }
 }
 
@@ -364,6 +369,7 @@ export function untrackTab(winId, tabId) {
   const rec = win.tabs.get(tabId);
   win.tabs.delete(tabId);
   removeFromOrder(win, tabId);
+  if (win.prevActiveId === tabId) win.prevActiveId = null;
   // children of a closed tab are promoted — never orphaned. Either all of
   // them take the removed tab's parent, or the first child inherits the
   // slot and adopts its siblings (depths don't change; only ownership does)
@@ -405,10 +411,15 @@ export function updateTab(nativeTab) {
 export function setActive(winId, tabId, previousTabId) {
   const win = windows.get(winId);
   if (!win) return;
+  let flipped = false;
   for (const rec of win.tabs.values()) {
     if (rec.id === tabId) { rec.active = true; rec.everActive = true; }
-    else if (rec.active) rec.active = false;
+    else if (rec.active) { rec.active = false; win.prevActiveId = rec.id; flipped = true; }
   }
+  // When no rec flipped (model out of sync, or the previously-active tab was
+  // never tracked), the event's own previousTabId is the next best record.
+  if (!flipped && previousTabId != null && previousTabId !== tabId && win.tabs.has(previousTabId))
+    win.prevActiveId = previousTabId;
   push(winId);
 }
 

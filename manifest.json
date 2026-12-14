@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Fast Tree Tabs",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "author": "haydenflinner",
   "description": "Minimal tree-style sidebar. Background owns canonical state; the sidebar is a pure projection that sends intents.",
   "permissions": [
@@ -22,7 +22,7 @@
     "page": "/background/background.html"
   },
   "sidebar_action": {
-    "default_title": "Tabs",
+    "default_title": "Fast Tree Tabs",
     "default_icon": {
       "16": "/icons/icon.svg",
       "32": "/icons/icon.svg"

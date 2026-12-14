@@ -12,7 +12,7 @@
   "version": {
     "license": "MPL-2.0",
     "release_notes": {
-      "en-US": "- Fixed the whole tree going flat when a session is restored into an already-running browser (History → Restore Previous Session, or the crash-restore page). Restored tabs could arrive faster than their saved parents were read back, and early saves could overwrite the stored tree before every tab had returned. Restore now waits for restored tabs to settle before saving, and applies the stored tree to late arrivals as they appear."
+      "en-US": "- Fixed new tabs opened without an opener (Cmd+T, or the sidebar's new-tab button) landing in the wrong place when 'child of the active tab' or 'next sibling of the active tab' is selected in options. The new tab is already active by the time its placement runs, so the rule anchored on the new tab itself instead of the tab you were on; placement now anchors on the previously active tab.\n- Sidebar switcher and toolbar tooltip now read 'Fast Tree Tabs' instead of 'Tabs'."
     }
   }
 }
